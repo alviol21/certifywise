@@ -1,12 +1,18 @@
 name: Supabase keep-alive
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "17 */4 * * *"
   workflow_dispatch:
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          curl -sf "${{ secrets.SUPABASE_URL }}/rest/v1/profiles?select=*&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}"
+      - name: Ping database
+        run: |
+          for table in profiles progress chat_messages; do
+            curl -sSf --retry 3 --retry-delay 20 -o /dev/null \
+              -w "$table: %{http_code}\n" \
+              "${{ secrets.SUPABASE_URL }}/rest/v1/$table?select=*&limit=1" \
+              -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}"
+            sleep 5
+          done
